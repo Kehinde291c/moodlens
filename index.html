@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MoodLens — AI Sentiment Intelligence</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@400;500;700;800;900&family=Martian+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #f8f5f0;
+      --surface: #ffffff;
+      --border: #e5e0d8;
+      --text: #1a1714;
+      --muted: #9b9490;
+      --pos: #2d7a4f;
+      --pos-bg: #edf7f1;
+      --neg: #c0392b;
+      --neg-bg: #fdf0ee;
+      --neu: #7c6f64;
+      --neu-bg: #f5f2ee;
+      --ink: #1a1714;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Martian Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--ink);
+      color: white;
+      padding: 0 48px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .logo {
+      font-family: 'Cabinet Grotesk', sans-serif;
+      font-weight: 900;
+      font-size: 20px;
+      letter-spacing: -0.5px;
+    }
+
+    .logo em {
+      color: #f0c040;
+      font-style: normal;
+    }
+
+    .badge {
+      background: rgba(255,255,255,0.12);
+      font-size: 10px;
+      padding: 2px 8px;
+      border-radius: 3px;
+      letter-spacing: 1px;
+    }
+
+    .main {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 48px 40px;
+    }
+
+    .page-title {
+      font-family: 'Cabinet Grotesk', sans-serif;
+      font-weight: 900;
+      font-size: 42px;
+      letter-spacing: -2px;
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    .page-sub {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 36px;
+    }
+
+    .input-zone {
+      background: var(--surface);
+      border: 2px solid var(--ink);
+      border-radius: 4px;
+      padding: 24px;
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .input-zone label {
+      display: block;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .input-zone textarea {
+      width: 100%;
+      min-height: 100px;
+      background: transparent;
+      border: none;
+      outline: none;
+      font-family: 'Martian Mono', monospace;
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--text);
+      resize: vertical;
+    }
+
+    .input-zone textarea::placeholder { color: var(--muted); }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .analyze-btn {
+      background: var(--ink);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      font-family: 'Cabinet Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 15px;
+      cursor: pointer;
+      border-radius: 3px;
+      display: flex; align-items: center; gap: 8px;
+      transition: background 0.15s;
+    }
+
+    .analyze-btn:hover { background: #333; }
+    .analyze-btn:disabled { background: var(--muted); cursor: not-allowed; }
+
+    .clear-btn {
+      background: none;
+      border: 2px solid var(--border);
+      color: var(--muted);
+      padding: 10px 18px;
+      font-family: 'Martian Mono', monospace;
+      font-size: 12px;
+      cursor: pointer;
+      border-radius: 3px;
+    }
+
+    .clear-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+    .char-info {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Results */
+    #results { display: none; animation: fadeIn 0.4s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    .verdict-banner {
+      border-radius: 4px;
+      padding: 28px 32px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .verdict-banner.positive { background: var(--pos-bg); border: 2px solid var(--pos); }
+    .verdict-banner.negative { background: var(--neg-bg); border: 2px solid var(--neg); }
+    .verdict-banner.neutral { background: var(--neu-bg); border: 2px solid var(--neu); }
+
+    .verdict-emoji { font-size: 52px; line-height: 1; }
+
+    .verdict-label {
+      font-family: 'Cabinet Grotesk', sans-serif;
+      font-weight: 900;
+      font-size: 32px;
+      letter-spacing: -1px;
+      text-transform: uppercase;
+    }
+
+    .verdict-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .confidence-pill {
+      margin-left: auto;
+      padding: 8px 18px;
+      border-radius: 100px;
+      font-family: 'Cabinet Grotesk', sans-serif;
+      font-weight: 800;
+      font-size: 20px;
+    }
+
+    .positive .confidence-pill { background: var(--pos); color: white; }
+    .negative .confidence-pill { background: var(--neg); color: white; }
+    .neutral .confidence-pill { background: var(--neu); color: white; }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .metric {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .metric .val {
+      font-family: 'Cabinet Grotesk', sans-serif;
+      font-weight: 800;
+      font-size: 28px;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .metric .lbl {
+      font-size: 10px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .info-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 22px;
+    }
+
+    .info-card h4 {
+      font-family: 'Cabinet Grotesk', sans-serif;
+      font-weight: 800;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .word-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .word-tag {
+      font-size: 12px;
+      padding: 3px 10px;
+      border-radius: 3px;
+      border: 1px solid;
+    }
+
+    .word-tag.p { color: var(--pos); border-color: rgba(45,122,79,0.3); background: var(--pos-bg); }
+    .word-tag.n { color: var(--neg); border-color: rgba(192,57,43,0.3); background: var(--neg-bg); }
+
+    .tone-list { list-style: none; }
+    .tone-list li {
+      font-size: 12px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tone-list li:last-child { border-bottom: none; }
+
+    .tone-bar-bg {
+      flex: 1;
+      height: 4px;
+      background: var(--border);
+      border-radius: 100px;
+      overflow: hidden;
+    }
+
+    .tone-bar { height: 100%; background: var(--ink); border-radius: 100px; transition: width 0.8s; }
+
+    .summary-card {
+      background: var(--ink);
+      color: white;
+      border-radius: 4px;
+      padding: 22px;
+      margin-top: 12px;
+      font-size: 13px;
+      line-height: 1.7;
+      grid-column: span 2;
+    }
+
+    .summary-card h4 {
+      font-family: 'Cabinet Grotesk', sans-serif;
+      font-weight: 800;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 10px;
+      color: #f0c040;
+    }
+
+    /* History */
+    .history-section { margin-top: 32px; }
+    .history-title {
+      font-family: 'Cabinet Grotesk', sans-serif;
+      font-weight: 800;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 12px;
+      color: var(--muted);
+    }
+
+    .history-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px 18px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+    }
+
+    .hist-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .hist-text { flex: 1; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hist-label { font-family: 'Cabinet Grotesk', sans-serif; font-weight: 700; font-size: 13px; }
+    .hist-conf { color: var(--muted); }
+
+    .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: white; border-radius: 50%; animation: spin 0.6s linear infinite; display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 650px) {
+      .metrics-row { grid-template-columns: 1fr 1fr; }
+      .bottom-grid { grid-template-columns: 1fr; }
+      .summary-card { grid-column: span 1; }
+      .main { padding: 28px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Mood<em>Lens</em></div>
+  <div class="badge">POWERED BY CLAUDE AI</div>
+</header>
+
+<main class="main">
+  <h1 class="page-title">How does<br/>this text feel?</h1>
+  <p class="page-sub">Paste any text — a review, tweet, email, article — and get a deep sentiment breakdown.</p>
+
+  <div class="input-zone">
+    <label>Input Text</label>
+    <textarea id="inputText" placeholder="Paste any text here to analyze its sentiment...&#10;&#10;Try: a product review, a social media post, a paragraph from an article, a customer email." oninput="updateChar()"></textarea>
+    <div class="controls">
+      <button class="analyze-btn" onclick="analyze()" id="analyzeBtn">
+        <div class="spinner" id="spinner"></div>
+        <span id="btnTxt">Analyze Sentiment →</span>
+      </button>
+      <button class="clear-btn" onclick="clearAll()">Clear</button>
+      <div class="char-info"><span id="charCount">0</span> characters</div>
+    </div>
+  </div>
+
+  <div id="results"></div>
+
+  <div class="history-section" id="histSection" style="display:none">
+    <div class="history-title">Recent Analyses</div>
+    <div id="historyList"></div>
+  </div>
+</main>
+
+<script>
+  const history = [];
+
+  function updateChar() {
+    document.getElementById('charCount').textContent = document.getElementById('inputText').value.length;
+  }
+
+  function clearAll() {
+    document.getElementById('inputText').value = '';
+    document.getElementById('charCount').textContent = '0';
+    document.getElementById('results').style.display = 'none';
+  }
+
+  async function analyze() {
+    const text = document.getElementById('inputText').value.trim();
+    if (!text) return;
+
+    setLoading(true);
+
+    const prompt = `Analyze the sentiment of this text deeply. Return ONLY a valid JSON object, no markdown, no backticks:
+
+TEXT: "${text}"
+
+{
+  "sentiment": "positive" | "negative" | "neutral",
+  "confidence": <number 0-100>,
+  "emoji": "<single most fitting emoji>",
+  "positiveScore": <0-100>,
+  "negativeScore": <0-100>,
+  "neutralScore": <0-100>,
+  "subjectivity": <0-100, where 0=very objective, 100=very subjective>,
+  "tones": [
+    {"name": "<tone like 'Joyful', 'Frustrated', 'Sarcastic', 'Hopeful'>", "score": <0-100>},
+    {"name": "...", "score": ...},
+    {"name": "...", "score": ...}
+  ],
+  "positiveWords": [<up to 6 positive sentiment words found in text>],
+  "negativeWords": [<up to 6 negative sentiment words found in text>],
+  "summary": "<2-sentence explanation of the sentiment analysis>"
+}`;
+
+    try {
+      const resp = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-20250514',
+          max_tokens: 1000,
+          messages: [{ role: 'user', content: prompt }]
+        })
+      });
+
+      const data = await resp.json();
+      const raw = data.content?.[0]?.text || '';
+      const clean = raw.replace(/```json|```/g, '').trim();
+      const result = JSON.parse(clean);
+      renderResults(result, text);
+      addHistory(result, text);
+    } catch (e) {
+      document.getElementById('results').innerHTML = `<div style="background:#fdf0ee;border:2px solid var(--neg);padding:18px;border-radius:4px;font-size:13px;color:var(--neg)">Analysis failed: ${e.message}</div>`;
+      document.getElementById('results').style.display = 'block';
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function renderResults(r, text) {
+    const cls = r.sentiment;
+    const dotColor = cls === 'positive' ? '#2d7a4f' : cls === 'negative' ? '#c0392b' : '#7c6f64';
+    const wordCount = text.split(/\s+/).filter(Boolean).length;
+
+    document.getElementById('results').innerHTML = `
+      <div class="verdict-banner ${cls}">
+        <div class="verdict-emoji">${r.emoji}</div>
+        <div>
+          <div class="verdict-label">${r.sentiment}</div>
+          <div class="verdict-sub">Claude AI Sentiment Analysis</div>
+        </div>
+        <div class="confidence-pill">${r.confidence}%</div>
+      </div>
+
+      <div class="metrics-row">
+        <div class="metric">
+          <div class="val" style="color:#2d7a4f">${r.positiveScore}</div>
+          <div class="lbl">Positive</div>
+        </div>
+        <div class="metric">
+          <div class="val" style="color:#c0392b">${r.negativeScore}</div>
+          <div class="lbl">Negative</div>
+        </div>
+        <div class="metric">
+          <div class="val" style="color:#7c6f64">${r.neutralScore}</div>
+          <div class="lbl">Neutral</div>
+        </div>
+        <div class="metric">
+          <div class="val">${r.subjectivity}</div>
+          <div class="lbl">Subjectivity</div>
+        </div>
+      </div>
+
+      <div class="bottom-grid">
+        <div class="info-card">
+          <h4>🎭 Emotional Tones</h4>
+          <ul class="tone-list">
+            ${r.tones.map(t => `
+              <li>
+                <span>${t.name}</span>
+                <div class="tone-bar-bg"><div class="tone-bar" style="width:0%" data-w="${t.score}"></div></div>
+                <span style="font-size:11px;color:var(--muted)">${t.score}</span>
+              </li>
+            `).join('')}
+          </ul>
+        </div>
+
+        <div class="info-card">
+          <h4>🔍 Key Words</h4>
+          <div style="margin-bottom:8px;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Positive</div>
+          <div class="word-tags" style="margin-bottom:12px">
+            ${r.positiveWords.length ? r.positiveWords.map(w => `<span class="word-tag p">${w}</span>`).join('') : '<span style="font-size:12px;color:var(--muted)">None found</span>'}
+          </div>
+          <div style="margin-bottom:8px;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Negative</div>
+          <div class="word-tags">
+            ${r.negativeWords.length ? r.negativeWords.map(w => `<span class="word-tag n">${w}</span>`).join('') : '<span style="font-size:12px;color:var(--muted)">None found</span>'}
+          </div>
+        </div>
+
+        <div class="summary-card">
+          <h4>AI Analysis Summary</h4>
+          ${r.summary}
+        </div>
+      </div>
+    `;
+
+    document.getElementById('results').style.display = 'block';
+
+    setTimeout(() => {
+      document.querySelectorAll('.tone-bar').forEach(b => { b.style.width = b.dataset.w + '%'; });
+    }, 100);
+  }
+
+  function addHistory(r, text) {
+    const dotColor = r.sentiment === 'positive' ? '#2d7a4f' : r.sentiment === 'negative' ? '#c0392b' : '#7c6f64';
+    history.unshift({ r, text, dotColor });
+
+    const list = document.getElementById('historyList');
+    list.innerHTML = history.slice(0, 5).map(h => `
+      <div class="history-item">
+        <div class="hist-dot" style="background:${h.dotColor}"></div>
+        <div class="hist-text">${h.text.substring(0, 80)}${h.text.length > 80 ? '…' : ''}</div>
+        <div class="hist-label" style="color:${h.dotColor}">${h.r.sentiment}</div>
+        <div class="hist-conf">${h.r.confidence}%</div>
+      </div>
+    `).join('');
+
+    document.getElementById('histSection').style.display = 'block';
+  }
+
+  function setLoading(on) {
+    document.getElementById('analyzeBtn').disabled = on;
+    document.getElementById('spinner').style.display = on ? 'block' : 'none';
+    document.getElementById('btnTxt').textContent = on ? 'Analyzing...' : 'Analyze Sentiment →';
+  }
+</script>
+</body>
+</html>
